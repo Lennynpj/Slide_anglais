@@ -526,8 +526,8 @@
             <p style="font-size:1rem;letter-spacing:2px;font-weight:300;margin-bottom:8px;">SLIDE ACTUELLE</p>
             <div class="remote-slide-info" id="remoteSlideInfo">1 / 11</div>
             <div class="remote-controls">
-                <button class="remote-btn prev" onclick="sendCmd('prev')">◀<span>PREV</span></button>
-                <button class="remote-btn next" onclick="sendCmd('next')">▶<span>NEXT</span></button>
+                <button class="remote-btn prev" id="btnPrev">◀<span>PREV</span></button>
+                <button class="remote-btn next" id="btnNext">▶<span>NEXT</span></button>
             </div>
         </div>
         <div class="remote-logo">suez<span>.</span></div>
@@ -540,6 +540,20 @@
         const params = new URLSearchParams(window.location.search);
         const isRemote = params.get('remote') === 'true';
         const hostPeerId = params.get('id');
+
+        // PeerJS config with explicit server settings
+        const PEER_CONFIG = {
+            debug: 2,
+            config: {
+                iceServers: [
+                    { urls: 'stun:stun.l.google.com:19302' },
+                    { urls: 'stun:stun1.l.google.com:19302' },
+                    { urls: 'stun:stun2.l.google.com:19302' },
+                    { urls: 'stun:stun3.l.google.com:19302' },
+                    { urls: 'stun:stun4.l.google.com:19302' }
+                ]
+            }
+        };
 
         // ========================================
         // REMOTE MODE (phone)
@@ -559,54 +573,86 @@
             const remoteSlideInfo = document.getElementById('remoteSlideInfo');
 
             let conn = null;
-            const remotePeer = new Peer();
 
-            remotePeer.on('open', () => {
-                remoteStatus.textContent = '🔄 Connexion aux slides...';
-                conn = remotePeer.connect(hostPeerId, { reliable: true });
+            function connectToHost() {
+                remoteStatus.textContent = '🔄 Initialisation...';
+                const remotePeer = new Peer(PEER_CONFIG);
 
-                conn.on('open', () => {
-                    remoteStatus.textContent = '✅ Connecté !';
-                    remoteStatus.classList.add('ok');
-                    remoteConnecting.style.display = 'none';
-                    remoteControls.style.display = 'block';
-                    if (navigator.vibrate) navigator.vibrate(200);
+                remotePeer.on('open', (myId) => {
+                    console.log('Remote peer open with id:', myId);
+                    remoteStatus.textContent = '🔄 Connexion à la présentation...';
+
+                    conn = remotePeer.connect(hostPeerId, {
+                        reliable: true
+                    });
+
+                    conn.on('open', () => {
+                        console.log('Connection to host is OPEN');
+                        remoteStatus.textContent = '✅ Connecté !';
+                        remoteStatus.classList.add('ok');
+                        remoteConnecting.style.display = 'none';
+                        remoteControls.style.display = 'block';
+                        if (navigator.vibrate) navigator.vibrate(200);
+                    });
+
+                    conn.on('data', (data) => {
+                        console.log('Remote received data:', data);
+                        if (data.type === 'slideUpdate') {
+                            remoteSlideInfo.textContent = data.current + ' / ' + data.total;
+                        }
+                    });
+
+                    conn.on('close', () => {
+                        console.log('Connection closed');
+                        remoteStatus.textContent = '❌ Déconnecté - rechargez la page';
+                        remoteStatus.classList.remove('ok');
+                        remoteStatus.classList.add('err');
+                    });
+
+                    conn.on('error', (err) => {
+                        console.error('Connection error:', err);
+                        remoteStatus.textContent = '❌ Erreur: ' + err.type;
+                        remoteStatus.classList.add('err');
+                    });
                 });
 
-                conn.on('data', (data) => {
-                    if (data.type === 'slideUpdate') {
-                        remoteSlideInfo.textContent = data.current + ' / ' + data.total;
-                    }
-                });
-
-                conn.on('close', () => {
-                    remoteStatus.textContent = '❌ Déconnecté';
-                    remoteStatus.classList.remove('ok');
+                remotePeer.on('error', (err) => {
+                    console.error('Peer error:', err);
+                    remoteStatus.textContent = '❌ ' + err.type + ' - rechargez la page';
                     remoteStatus.classList.add('err');
                 });
 
-                conn.on('error', () => {
-                    remoteStatus.textContent = '❌ Erreur de connexion';
-                    remoteStatus.classList.add('err');
+                remotePeer.on('disconnected', () => {
+                    console.log('Peer disconnected from signaling');
+                    remoteStatus.textContent = '⚠️ Déconnecté du serveur...';
+                    // Try to reconnect
+                    remotePeer.reconnect();
                 });
-            });
+            }
 
-            remotePeer.on('error', (err) => {
-                remoteStatus.textContent = '❌ ' + err.message;
-                remoteStatus.classList.add('err');
-            });
+            connectToHost();
 
             window.sendCmd = function(action) {
-                if (conn && conn.open) {
-                    conn.send({ type: 'command', action: action });
-                    if (navigator.vibrate) navigator.vibrate(30);
+                console.log('sendCmd:', action);
+                if (conn) {
+                    try {
+                        conn.send({ type: 'command', action: action });
+                        if (navigator.vibrate) navigator.vibrate(30);
+                        console.log('Command sent successfully');
+                    } catch(e) {
+                        console.error('Send failed:', e);
+                    }
+                } else {
+                    console.warn('No connection');
                 }
             };
 
-            // Prevent double-tap zoom
-            document.addEventListener('touchend', (e) => {
-                if (e.target.closest('.remote-btn')) e.preventDefault();
-            }, { passive: false });
+            // Simple direct click binding — no fancy touch handling
+            document.getElementById('btnPrev').addEventListener('click', function() { sendCmd('prev'); });
+            document.getElementById('btnNext').addEventListener('click', function() { sendCmd('next'); });
+            // Also handle touch for faster response on mobile
+            document.getElementById('btnPrev').addEventListener('touchend', function(e) { e.preventDefault(); sendCmd('prev'); });
+            document.getElementById('btnNext').addEventListener('touchend', function(e) { e.preventDefault(); sendCmd('next'); });
 
         } else {
             // ========================================
@@ -617,12 +663,12 @@
             const counter = document.getElementById('counter');
             let remoteConn = null;
 
-            // --- PeerJS Host ---
-            const myPeerId = 'suez-' + Math.random().toString(36).substr(2, 9);
-            const peer = new Peer(myPeerId);
+            // --- PeerJS Host with fixed ID prefix ---
+            const myPeerId = 'suez-pres-' + Math.random().toString(36).substr(2, 6);
+            const peer = new Peer(myPeerId, PEER_CONFIG);
 
             peer.on('open', (id) => {
-                console.log('PeerJS ready:', id);
+                console.log('Host PeerJS ready with ID:', id);
                 // Build remote URL
                 const base = window.location.href.split('?')[0];
                 const remoteUrl = base + '?remote=true&id=' + id;
@@ -631,47 +677,65 @@
                 // Generate QR code
                 const qrContainer = document.getElementById('qrCanvas');
                 qrContainer.innerHTML = '';
-                new QRCode(qrContainer, {
-                    text: remoteUrl,
-                    width: 260,
-                    height: 260,
-                    colorDark: '#004B93',
-                    colorLight: '#ffffff',
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-                // Round the generated image/canvas
-                const qrImg = qrContainer.querySelector('img, canvas');
-                if (qrImg) qrImg.style.borderRadius = '15px';
+                try {
+                    new QRCode(qrContainer, {
+                        text: remoteUrl,
+                        width: 260,
+                        height: 260,
+                        colorDark: '#004B93',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                    console.log('QR code generated successfully');
+                } catch(e) {
+                    console.error('QR code generation failed:', e);
+                    // Fallback: show URL as text
+                    qrContainer.innerHTML = '<p style="word-break:break-all;font-size:0.8rem;color:#666;padding:20px;">' + remoteUrl + '</p>';
+                }
             });
 
             peer.on('connection', (conn) => {
-                console.log('Remote phone connected!');
+                console.log('Host: incoming connection from remote');
                 remoteConn = conn;
 
-                // Update UI
+                // Update UI immediately
                 document.getElementById('qrDot').classList.add('connected');
                 document.getElementById('qrConnectionStatus').textContent = '✅ Téléphone connecté !';
                 document.getElementById('qrConnectionStatus').className = 'connected';
 
-                // Send current state
-                sendSlideState();
-
+                // Listen for data immediately (don't wait for open)
                 conn.on('data', (data) => {
-                    if (data.type === 'command') {
+                    console.log('Host received:', data);
+                    if (data && data.type === 'command') {
                         if (data.action === 'next') nextSlide();
                         if (data.action === 'prev') prevSlide();
                     }
                 });
 
+                conn.on('open', () => {
+                    console.log('Host: connection fully open');
+                    sendSlideState();
+                });
+
                 conn.on('close', () => {
+                    console.log('Host: remote disconnected');
                     remoteConn = null;
                     document.getElementById('qrDot').classList.remove('connected');
                     document.getElementById('qrConnectionStatus').textContent = '⏳ En attente de connexion...';
                     document.getElementById('qrConnectionStatus').className = 'waiting';
                 });
+
+                conn.on('error', (err) => console.error('Host conn error:', err));
             });
 
-            peer.on('error', (err) => console.error('Peer error:', err));
+            peer.on('error', (err) => {
+                console.error('Host peer error:', err);
+            });
+
+            peer.on('disconnected', () => {
+                console.log('Host disconnected from signaling, reconnecting...');
+                peer.reconnect();
+            });
 
             function sendSlideState() {
                 if (remoteConn && remoteConn.open) {
