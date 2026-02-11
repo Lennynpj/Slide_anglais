@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUEZ Experience - Lenny Napieraj</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700;900&family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+    <style>
+        /* --- DESIGN SYSTEM & VARIABLES --- */
+        :root {
+            --suez-blue: #004B93; 
+            --suez-light: #00A4E4;
+            --suez-green: #98D23C;
+            --dark-text: #2c3e50;
+            --white: #ffffff;
+            --glass-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Open Sans', sans-serif;
+            background: linear-gradient(135deg, #eef2f3 0%, #8e9eab 100%);
+            height: 100vh;
+            overflow: hidden;
+            color: var(--dark-text);
+        }
+
+        /* --- BACKGROUND --- */
+        .background { position: absolute; width: 100%; height: 100%; z-index: -1; overflow: hidden; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.5; animation: float 25s infinite ease-in-out; }
+        .blob-1 { top: -10%; left: -10%; width: 600px; height: 600px; background: var(--suez-light); }
+        .blob-2 { bottom: -10%; right: -10%; width: 700px; height: 700px; background: var(--suez-blue); animation-delay: -5s; }
+        .blob-3 { top: 30%; left: 30%; width: 500px; height: 500px; background: var(--suez-green); opacity: 0.3; animation-delay: -10s; }
+
+        @keyframes float { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(50px, -50px); } }
+
+        /* --- SLIDE CONTAINER --- */
+        .slide-container { position: relative; width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; }
+
+        .slide {
+            position: absolute; 
+            width: 96%; max-width: 1600px; 
+            height: 92%; 
+            display: flex; flex-direction: column; justify-content: center;
+            opacity: 0; visibility: hidden; transform: scale(0.97) translateY(20px);
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .slide.active { opacity: 1; visibility: visible; transform: scale(1) translateY(0); z-index: 10; }
+
+        /* --- ANIMATIONS INTERNES --- */
+        .slide.active .anim-1 { animation: slideUp 0.6s ease forwards 0.1s; opacity: 0; }
+        .slide.active .anim-2 { animation: slideUp 0.6s ease forwards 0.2s; opacity: 0; }
+        .slide.active .anim-3 { animation: slideUp 0.6s ease forwards 0.3s; opacity: 0; }
+        .slide.active .anim-4 { animation: slideUp 0.6s ease forwards 0.4s; opacity: 0; }
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- CARD STYLING (CORRIGÉ POUR SCROLL) --- */
+        .card {
+            background: var(--glass-bg); backdrop-filter: blur(25px); border-radius: 30px; 
+            padding: clamp(2rem, 4vw, 5rem); /* Padding adaptatif */
+            box-shadow: 0 30px 60px rgba(0,0,0,0.12); border: 1px solid rgba(255,255,255,0.8);
+            height: 100%; position: relative; 
+            /* MODIFICATION MAJEURE ICI : Permet le scroll interne */
+            overflow-y: auto; 
+            display: flex; flex-direction: column;
+            justify-content: center; /* Centré si peu de contenu, scroll si trop */
+        }
+        
+        /* Ajustement si le contenu est plus grand que la carte */
+        .card > * { flex-shrink: 0; }
+
+        .card::before {
+            content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 12px;
+            background: linear-gradient(to bottom, var(--suez-blue), var(--suez-green));
+            position: fixed; /* Fixe la barre latérale lors du scroll */
+        }
+
+        /* Custom Scrollbar for the card */
+        .card::-webkit-scrollbar { width: 8px; }
+        .card::-webkit-scrollbar-track { background: rgba(0,0,0,0.05); margin: 20px; border-radius: 10px; }
+        .card::-webkit-scrollbar-thumb { background: rgba(0,75,147,0.3); border-radius: 10px; }
+        .card::-webkit-scrollbar-thumb:hover { background: var(--suez-blue); }
+
+        /* --- TYPOGRAPHY --- */
+        h1 { font-family: 'Montserrat', sans-serif; font-size: clamp(2.5rem, 4vw, 4.5rem); color: var(--suez-blue); margin-bottom: 0.5rem; letter-spacing: -1px; line-height: 1.1; }
+        h2 { font-family: 'Montserrat', sans-serif; font-size: clamp(1.2rem, 1.8vw, 1.8rem); color: var(--suez-green); margin-bottom: 2rem; text-transform: uppercase; letter-spacing: 2px; font-weight: 500; }
+        h3 { color: var(--suez-blue); font-size: clamp(1.3rem, 1.6vw, 1.6rem); margin-bottom: 1rem; font-weight: 700; margin-top: 1rem;}
+        
+        p, li { font-size: clamp(1rem, 1.2vw, 1.3rem); line-height: 1.6; margin-bottom: 0.8rem; color: #34495e; }
+        ul { list-style: none; padding-left: 0.5rem; }
+        li::before { content: "➜"; color: var(--suez-green); font-weight: bold; display: inline-block; width: 1.8em; margin-left: -0.5em;}
+        strong { color: var(--suez-blue); }
+
+        /* --- LAYOUTS --- */
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 4vw, 4rem); align-items: start; width: 100%; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; width: 100%; margin-top: 2rem; }
+
+        .metric {
+            text-align: center; padding: 1.5rem; background: #fff; border-radius: 20px;
+            transition: transform 0.3s; box-shadow: 0 10px 30px rgba(0,0,0,0.08); border: 1px solid rgba(0,75,147,0.1);
+            display: flex; flex-direction: column; justify-content: center; height: 100%;
+        }
+        .metric:hover { transform: translateY(-5px); }
+        .metric-val { font-size: clamp(2.5rem, 3.5vw, 4rem); font-weight: 900; color: var(--suez-blue); display: block; line-height: 1; margin-bottom: 5px; }
+        .metric-lbl { font-size: 0.9rem; color: #7f8c8d; text-transform: uppercase; font-weight: 700; letter-spacing: 1px; }
+
+        /* --- COMPONENTS --- */
+        .profile-pic { font-size: 6rem; background: linear-gradient(135deg, rgba(0,75,147,0.1), rgba(152,210,60,0.1)); width: 150px; height: 150px; display: flex; align-items: center; justify-content: center; border-radius: 50%; margin: 0 auto 20px auto; border: 4px dashed var(--suez-light); }
+        .lang-badge { display: inline-block; background: #f1f2f6; padding: 8px 15px; border-radius: 30px; margin-right: 10px; margin-bottom: 10px; font-weight: bold; font-size: 1rem; border: 1px solid #dfe4ea; }
+
+        .org-split { display: flex; justify-content: center; gap: 30px; margin-top: 30px; width: 100%; }
+        .org-box { flex: 1; padding: 40px 20px; border-radius: 30px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .org-box.water { background: rgba(0, 164, 228, 0.05); border: 2px solid rgba(0, 164, 228, 0.3); }
+        .org-box.waste { background: rgba(152, 210, 60, 0.1); border: 3px solid var(--suez-green); transform: scale(1.02); box-shadow: 0 20px 40px rgba(152, 210, 60, 0.2); position: relative; }
+
+        /* Mobile Mockup */
+        .mobile-mockup {
+            border: 10px solid #2f3640; border-radius: 30px; width: 280px; height: 500px;
+            background: #fff; position: relative; margin: 0 auto; box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            overflow: hidden; display: flex; flex-direction: column; flex-shrink: 0;
+        }
+        .mobile-notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 100px; height: 20px; background: #2f3640; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; z-index: 2; }
+        .mobile-screen { padding: 30px 15px 15px; text-align: center; flex: 1; background: #f5f6fa; }
+
+        .highlight-box { background: rgba(231, 76, 60, 0.1); border-left: 6px solid #e74c3c; padding: 25px; border-radius: 0 20px 20px 0; }
+
+        /* --- NAV --- */
+        .nav-controls { position: fixed; bottom: 30px; right: 40px; display: flex; gap: 15px; z-index: 100; }
+        .btn { background: var(--suez-blue); color: white; border: none; width: 50px; height: 50px; border-radius: 50%; cursor: pointer; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; transition: all 0.3s; box-shadow: 0 5px 15px rgba(0,75,147,0.3); }
+        .btn:hover { background: var(--suez-green); transform: scale(1.1); }
+        .slide-counter { position: fixed; bottom: 30px; left: 40px; font-family: 'Montserrat'; font-size: 1.2rem; font-weight: 900; color: var(--suez-blue); opacity: 0.6; }
+
+        /* --- RESPONSIVE QUERIES (LE FIX) --- */
+        @media (max-width: 1100px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; gap: 2rem; }
+            .card { justify-content: flex-start; padding-top: 4rem; }
+            .org-split { flex-direction: column; }
+            .mobile-mockup { width: 240px; height: 400px; margin-top: 2rem; }
+            .profile-pic { width: 100px; height: 100px; font-size: 4rem; }
+            .metric { padding: 2rem; }
+            .metric-val { font-size: 3rem; }
+        }
+
+        /* --- QR CODE REMOTE CONTROL --- */
+        .qr-toggle {
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            z-index: 100; background: var(--suez-blue); color: white;
+            border: none; padding: 10px 20px; border-radius: 30px;
+            font-family: 'Montserrat', sans-serif; font-weight: 700;
+            font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 5px 20px rgba(0,75,147,0.4); transition: all 0.3s;
+            letter-spacing: 1px;
+        }
+        .qr-toggle:hover { background: var(--suez-green); transform: translateX(-50%) scale(1.05); }
+        .qr-dot { width: 8px; height: 8px; border-radius: 50%; background: #e74c3c; }
+        .qr-dot.connected { background: var(--suez-green); box-shadow: 0 0 8px var(--suez-green); }
+
+        .qr-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(10px);
+            z-index: 200; display: none; align-items: center; justify-content: center;
+        }
+        .qr-overlay.visible { display: flex; }
+        .qr-modal {
+            background: white; border-radius: 30px; padding: 40px; text-align: center;
+            max-width: 420px; width: 90%; box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+            position: relative;
+        }
+        .qr-modal h3 { font-family: 'Montserrat', sans-serif; color: var(--suez-blue); font-size: 1.5rem; margin-bottom: 5px; }
+        .qr-modal p.qr-sub { color: #7f8c8d; font-size: 0.95rem; margin-bottom: 20px; }
+        .qr-close {
+            position: absolute; top: 15px; right: 20px; background: none; border: none;
+            font-size: 2rem; cursor: pointer; color: #95a5a6; line-height: 1;
+        }
+        .qr-close:hover { color: var(--suez-blue); }
+        #qrConnectionStatus {
+            margin-top: 15px; padding: 8px 15px; border-radius: 20px;
+            font-size: 0.85rem; font-weight: 600; display: inline-block;
+        }
+        #qrConnectionStatus.waiting { background: #ffeaa7; color: #856404; }
+        #qrConnectionStatus.connected { background: rgba(152,210,60,0.2); color: #27ae60; }
+
+        /* --- REMOTE VIEW (phone mode) --- */
+        .remote-view {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #004B93 0%, #00A4E4 100%);
+            z-index: 9999; flex-direction: column; align-items: center; justify-content: center;
+            font-family: 'Montserrat', sans-serif; color: white;
+            -webkit-user-select: none; user-select: none;
+        }
+        .remote-view.active { display: flex; }
+        .remote-status {
+            font-size: 0.95rem; margin-bottom: 30px; padding: 10px 25px;
+            border-radius: 30px; background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+        }
+        .remote-status.ok { background: rgba(152,210,60,0.4); }
+        .remote-status.err { background: rgba(231,76,60,0.4); }
+        .remote-slide-info {
+            font-size: 3.5rem; font-weight: 900; margin-bottom: 40px;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        .remote-controls { display: flex; gap: 30px; width: 100%; max-width: 400px; padding: 0 20px; }
+        .remote-btn {
+            flex: 1; padding: 45px 20px; border: none; border-radius: 25px;
+            font-size: 2.5rem; font-weight: 900; cursor: pointer;
+            transition: all 0.12s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            display: flex; flex-direction: column; align-items: center; gap: 8px;
+        }
+        .remote-btn span { font-size: 0.85rem; font-weight: 700; letter-spacing: 1px; }
+        .remote-btn:active { transform: scale(0.93); }
+        .remote-btn.prev { background: rgba(255,255,255,0.95); color: #004B93; }
+        .remote-btn.next { background: #98D23C; color: white; }
+        .remote-logo {
+            position: fixed; bottom: 25px; font-size: 1.5rem; font-weight: 900; opacity: 0.4;
+        }
+        .remote-logo span { color: #98D23C; }
+        .remote-spinner {
+            width: 40px; height: 40px; border: 4px solid rgba(255,255,255,0.3);
+            border-top-color: white; border-radius: 50%;
+            animation: rspin 0.8s linear infinite; margin: 20px auto;
+        }
+        @keyframes rspin { to { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <div class="background">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="slide-container">
+
+        <div class="slide active">
+            <div class="card" style="align-items: center; text-align: center;">
+                <h2 class="anim-1" style="border-bottom: 4px solid var(--suez-green); padding-bottom: 10px; margin-bottom: 30px; color: var(--suez-blue);">My Experience at</h2>
+                <h1 class="anim-2" style="font-size: clamp(4rem, 9vw, 10rem); margin: 0;">suez<span style="color:var(--suez-green)">.</span></h1>
+                <p class="anim-3" style="font-size: clamp(1.5rem, 2.5vw, 2.5rem); margin-top: 30px; font-weight: 300;">Lenny Napieraj</p>
+                <p class="anim-4" style="color: #95a5a6; font-size: 1.2rem; letter-spacing: 3px; margin-top: 15px; text-transform: uppercase;">February 12, 2026</p>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card">
+                <h1 class="anim-1">Personal Information</h1>
+                <h2 class="anim-2">Profile Overview</h2>
+                <div class="grid-2 anim-3">
+                    <div style="text-align: center;">
+                        <div class="profile-pic">👨‍💻</div>
+                        <h3 style="font-size: 2.5rem; margin-bottom: 0;">Lenny Napieraj</h3>
+                        <p style="font-size: 1.5rem; color: var(--suez-light); font-weight: bold;">Student & Apprentice</p>
+                    </div>
+                    <div>
+                        <div style="background: rgba(0,0,0,0.02); padding: 25px; border-radius: 20px; margin-bottom: 25px;">
+                            <h3>🎓 Curriculum</h3>
+                            <ul>
+                                <li style="opacity: 0.6;"><strong>2021 - 2022:</strong> Bachelor Math & CS</li>
+                                <li style="opacity: 0.6;"><strong>2022 - 2023:</strong> Bachelor MIAGE</li>
+                                <li style="opacity: 0.8;"><strong>2023 - 2024:</strong> Master 1 MIAGE</li>
+                                <li style="background: rgba(152, 210, 60, 0.2); padding: 5px 10px; border-radius: 8px; width: fit-content;">
+                                    <strong>Current:</strong> Master 2 MIAGE
+                                </li>
+                            </ul>
+                        </div>
+                        <h3>🌍 Languages</h3>
+                        <div>
+                            <span class="lang-badge">🇫🇷 French (Native)</span>
+                            <span class="lang-badge">🇬🇧 English (Prof.)</span>
+                            <span class="lang-badge">🇪🇸 Spanish (Beg.)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card">
+                <h1 class="anim-1">Company Overview</h1>
+                <h2 class="anim-2">A Global Leader (Est. 1858)</h2>
+                <div class="grid-2 anim-3">
+                    <div>
+                        <p>SUEZ is a public limited company specializing in <strong> resource management</strong>.</p>
+                        <br>
+                        <h3>Core Activities:</h3>
+                        <ul style="font-size: 1.3rem;">
+                            <li style="margin-bottom: 15px;">💧 <strong>Water Management</strong></li>
+                            <li>♻️ <strong>Waste Recycling & Recovery (R&V)</strong></li>
+                        </ul>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div class="metric"><span class="metric-val">€9B</span><span class="metric-lbl">Annual Revenue</span></div>
+                        <div class="metric"><span class="metric-val">40k+</span><span class="metric-lbl">Employees</span></div>
+                        <div class="metric" style="grid-column: span 2; padding: 1.5rem;"><span class="metric-val">40+</span><span class="metric-lbl">Countries Worldwide</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card">
+                <h1 class="anim-1">Organization Structure</h1>
+                <h2 class="anim-2">Two Main Divisions</h2>
+                <p class="anim-3" style="text-align: center; font-size: 1.5rem;">The company is divided into two major business lines:</p>
+                <div class="org-split anim-4">
+                    <div class="org-box water">
+                        <div style="font-size: 4rem; margin-bottom: 15px;">💧</div>
+                        <h3 style="font-size: 2rem; color: var(--suez-light);">SUEZ Eau</h3>
+                        <p style="font-size: 1.2rem;">Water Management</p>
+                    </div>
+                    <div class="org-box waste">
+                        <div style="font-size: 4rem; margin-bottom: 15px;">♻️</div>
+                        <h3 style="font-size: 2rem; color: var(--suez-green);">SUEZ R&V</h3>
+                        <p style="font-size: 1.2rem;">Recycling & Recovery</p>
+                        <div style="background: var(--suez-blue); color: white; padding: 10px 25px; border-radius: 40px; font-weight: 900; margin-top: 20px; font-size: 1rem; letter-spacing: 2px;">I AM HERE</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card" style="align-items: center;">
+                <h1 class="anim-1">Where do I fit in?</h1>
+                <h2 class="anim-2">Department Hierarchy</h2>
+                <div class="anim-3" style="display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 700px; margin-top: 20px;">
+                    
+                    <div class="metric" style="width: 100%; border: 3px solid var(--suez-green); background: rgba(152, 210, 60, 0.1); padding: 1.5rem;">
+                        <span style="font-size: 1.5rem; font-weight: bold; color: var(--suez-green);">R&V Division</span>
+                        <span style="font-size: 1rem; color: #555;">(Recycling & Recovery)</span>
+                    </div>
+                    
+                    <div style="font-size: 2rem; color: var(--suez-light); margin: 10px 0;">⬇</div>
+                    
+                    <div class="metric" style="width: 80%; padding: 1.5rem;">
+                        <span style="font-size: 1.5rem; font-weight: bold; color: #555;">Marketing & Business Perfomance Department</span>
+                    </div>
+                    
+                    <div style="font-size: 2rem; color: var(--suez-light); margin: 10px 0;">⬇</div>
+                    
+                    <div class="metric" style="width: 90%; border: 3px solid var(--suez-blue); background: rgba(0, 75, 147, 0.05); transform: scale(1.05); padding: 1.5rem;">
+                        <span style="font-size: 1.8rem; font-weight: bold; color: var(--suez-blue);">Pricing & Business Performance</span>
+                        <span style="font-size: 1rem; font-weight: bold; color: var(--suez-light); margin-top: 5px;">(My Team)</span>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card">
+                <h1 class="anim-1">The Team</h1>
+                <h2 class="anim-2">"Small Team, Big Mission"</h2>
+                <div class="grid-2 anim-3">
+                    <div>
+                        <p style="font-size: 1.5rem; line-height: 1.5;">We are a compact, agile team of <strong>5 dedicated members</strong> responsible for driving pricing strategy and sales performance.</p>
+                    </div>
+                    <div style="background: #fff; padding: 30px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.05);">
+                        <ul style="font-size: 1.5rem; display: flex; flex-direction: column; gap: 20px;">
+                            <li style="display: flex; align-items: center; gap: 15px;"><span style="font-size: 2.5rem;">🧑‍💼</span> <strong>1 Manager</strong></li>
+                            <li style="display: flex; align-items: center; gap: 15px;"><span style="font-size: 2.5rem;">👥</span> <strong>2 Employees</strong> (CDI)</li>
+                            <li style="display: flex; align-items: center; gap: 15px;"><span style="font-size: 2.5rem;">🎓</span> <strong>2 Apprentices</strong></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card">
+                <h1 class="anim-1">My Role</h1>
+                <h2 class="anim-2">Tasks & Focus</h2>
+                <div class="grid-2 anim-3">
+                    <div style="padding-right: 20px; border-right: 2px solid rgba(0,0,0,0.1);">
+                        <h3>📅 Daily Responsibilities</h3>
+                        <ul style="margin-top: 20px; display: flex; flex-direction: column; gap: 10px;">
+                            <li>Update and maintain <strong>price catalogs</strong>.</li>
+                            <li>Monitor <strong>sales performance</strong>.</li>
+                            <li>Develop and manage <strong>Power BI</strong> dashboards.</li>
+                        </ul>
+                    </div>
+                    <div style="background: linear-gradient(135deg, rgba(0,75,147,0.05), rgba(0,164,228,0.1)); padding: 30px; border-radius: 20px; border-left: 8px solid var(--suez-blue); display: flex; flex-direction: column; justify-content: center;">
+                        <h3 style="font-size: 2rem; margin-bottom: 15px;">🚀 Main Focus</h3>
+                        <p style="font-size: 1.5rem; font-weight: bold; color: var(--suez-blue); line-height: 1.4;">Development of a Custom Sales Web Application.</p>
+                        <p style="font-size: 1rem; margin-top: 15px; color: #666; font-style: italic;">➜ See next slide for details on "Galiway".</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card">
+                <h1 class="anim-1">Project Spotlight: Galiway</h1>
+                <h2 class="anim-2">The "Uber" of Waste Management</h2>
+                <div class="grid-2 anim-3">
+                    <div>
+                        <h3>📱 The Concept & Problem</h3>
+                        <p>I developed an application for salers designed to work <strong>like Uber</strong>.</p>
+                        <ul>
+                            <li><strong>Inputs:</strong> Address, Container type, Date.</li>
+                            <li><strong>Problem:</strong> Complex pricing could not be managed on-the-go before this tool.</li>
+                            <li><strong>Objective:</strong> Increase R&V business profitability.</li>
+                        </ul>
+                        <br>
+                        <h3>🚀 Impact & My Role</h3>
+                        <ul>
+                            <li><strong>Impact:</strong> Used by <strong>ALL sales reps</strong> in France. Maybe UK soon.</li>
+                            <li><strong>My Role:</strong> <strong>Full-Stack Dev</strong> & <strong>Project Management</strong>.</li>
+                        </ul>
+                    </div>
+                    <div class="mobile-mockup">
+                        <div class="mobile-notch"></div>
+                        <div class="mobile-screen">
+                            <h4 style="margin-top: 20px; color: var(--suez-blue); font-size: 1.5rem;">Galiway App</h4>
+                            <div style="background: #e1e8ed; height: 150px; border-radius: 15px; margin: 20px 0; display: flex; align-items: center; justify-content: center; font-size: 3rem;">📍</div>
+                            <div style="background: var(--suez-green); color: white; padding: 12px; border-radius: 10px; font-weight: bold; margin-bottom: 10px;">Select Container 🚛</div>
+                            <div style="background: var(--suez-blue); color: white; padding: 12px; border-radius: 10px; font-weight: bold;">Calculate Price 💶</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card">
+                <h1 class="anim-1">Technical Skills</h1>
+                <h2 class="anim-2">Key Competencies Developed</h2>
+                <div class="grid-3 anim-3">
+                    <div class="metric">
+                        <div style="font-size: 4rem; margin-bottom: 15px;">⚛️</div>
+                        <h3 style="font-size: 1.5rem;">Full-Stack Dev</h3>
+                        <p style="font-size: 1rem; color: #555;">Building scalable web apps using <strong>React</strong> & <strong>Node.js</strong>.</p>
+                    </div>
+                    <div class="metric">
+                        <div style="font-size: 4rem; margin-bottom: 15px;">🐳</div>
+                        <h3 style="font-size: 1.5rem;">Containerization</h3>
+                        <p style="font-size: 1rem; color: #555;">Using <strong>Docker</strong> for consistent environments.</p>
+                    </div>
+                    <div class="metric">
+                        <div style="font-size: 4rem; margin-bottom: 15px;">📊</div>
+                        <h3 style="font-size: 1.5rem;">Data Viz</h3>
+                        <p style="font-size: 1rem; color: #555;">Using <strong>Power BI</strong> for dynamic dashboards.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card">
+                <h1 class="anim-1">Soft Skills & Challenges</h1>
+                <h2 class="anim-2">Growth Beyond the Code</h2>
+                <div class="grid-2 anim-3">
+                    <div>
+                        <h3 style="font-size: 1.8rem;">🧠 Soft Skills</h3>
+<ul style="margin-top: 20px; display: flex; flex-direction: column; gap: 15px;">
+    <li><strong>Public Speaking:</strong> Explain technical ideas clearly.</li>
+    <li><strong>Teamwork:</strong> Collaboration with Team.</li>
+    <li><strong>Professional Etiquette:</strong> Adapting effectively to workplace expectations and corporate culture.</li>
+</ul>
+                    </div>
+                    <div class="highlight-box">
+                        <h3 style="color: #c0392b; font-size: 1.8rem; margin-bottom: 10px;">⚠️ Key Challenge</h3>
+                        <p style="font-size: 2rem; font-weight: 900; color: #e74c3c; line-height: 1;">"Dirty Data"</p>
+                        <p style="margin-top: 15px; font-weight: bold;">Managing inconsistent, messy data was a major Problem.</p>
+                        <p style="margin-top: 10px; background: white; padding: 15px; border-radius: 10px; border-left: 4px solid var(--suez-green);">
+                            <span style="color: var(--suez-green); font-weight: 900;">SOLUTION:</span> Strict data cleaning processes to ensure reliability.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="slide">
+            <div class="card" style="text-align: center; justify-content: center;">
+                <h1 class="anim-1" style="font-size: clamp(4rem, 8vw, 8rem);">Thank You</h1>
+                <p class="anim-2" style="font-size: clamp(1.5rem, 3vw, 2.5rem); color: var(--suez-green); margin-top: 20px;">Any questions?</p>
+                <div class="anim-3" style="margin-top: 60px; font-size: 4rem; font-weight: 900; color: var(--suez-blue); letter-spacing: -2px;">
+                    suez<span style="color:var(--suez-green)">.</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="slide-counter" id="counter">1 / 11</div>
+    <div class="nav-controls">
+        <button class="btn" onclick="prevSlide()" title="Previous">&#8592;</button>
+        <button class="btn" onclick="nextSlide()" title="Next">&#8594;</button>
+    </div>
+
+    <!-- QR Code Remote Button -->
+    <button class="qr-toggle" id="qrToggle" onclick="toggleQr()">
+        📱 REMOTE <span class="qr-dot" id="qrDot"></span>
+    </button>
+
+    <!-- QR Code Modal -->
+    <div class="qr-overlay" id="qrOverlay" onclick="if(event.target===this)toggleQr()">
+        <div class="qr-modal">
+            <button class="qr-close" onclick="toggleQr()">&times;</button>
+            <h3>📱 Remote Control</h3>
+            <p class="qr-sub">Scannez ce QR code avec votre téléphone pour contrôler les slides</p>
+            <div id="qrCanvas" style="display:flex;justify-content:center;"></div>
+            <div id="qrConnectionStatus" class="waiting">⏳ En attente de connexion...</div>
+            <p style="margin-top:15px;font-size:0.75rem;color:#bdc3c7;margin-bottom:0;">Les deux appareils doivent avoir accès à internet</p>
+        </div>
+    </div>
+
+    <!-- Remote View (shown on phone when ?remote=true&id=xxx) -->
+    <div class="remote-view" id="remoteView">
+        <div class="remote-status" id="remoteStatus">Connexion...</div>
+        <div id="remoteConnecting" style="text-align:center;">
+            <div class="remote-spinner"></div>
+            <p style="margin-top:15px;opacity:0.7;">Connexion à la présentation...</p>
+        </div>
+        <div id="remoteControls" style="display:none;text-align:center;width:100%;">
+            <p style="font-size:1rem;letter-spacing:2px;font-weight:300;margin-bottom:8px;">SLIDE ACTUELLE</p>
+            <div class="remote-slide-info" id="remoteSlideInfo">1 / 11</div>
+            <div class="remote-controls">
+                <button class="remote-btn prev" onclick="sendCmd('prev')">◀<span>PREV</span></button>
+                <button class="remote-btn next" onclick="sendCmd('next')">▶<span>NEXT</span></button>
+            </div>
+        </div>
+        <div class="remote-logo">suez<span>.</span></div>
+    </div>
+
+    <script>
+        // ========================================
+        // DETECT MODE: host (presentation) or remote (phone)
+        // ========================================
+        const params = new URLSearchParams(window.location.search);
+        const isRemote = params.get('remote') === 'true';
+        const hostPeerId = params.get('id');
+
+        // ========================================
+        // REMOTE MODE (phone)
+        // ========================================
+        if (isRemote && hostPeerId) {
+            // Hide presentation, show remote view
+            document.querySelector('.background').style.display = 'none';
+            document.querySelector('.slide-container').style.display = 'none';
+            document.getElementById('counter').style.display = 'none';
+            document.querySelector('.nav-controls').style.display = 'none';
+            document.getElementById('qrToggle').style.display = 'none';
+            document.getElementById('remoteView').classList.add('active');
+
+            const remoteStatus = document.getElementById('remoteStatus');
+            const remoteConnecting = document.getElementById('remoteConnecting');
+            const remoteControls = document.getElementById('remoteControls');
+            const remoteSlideInfo = document.getElementById('remoteSlideInfo');
+
+            let conn = null;
+            const remotePeer = new Peer();
+
+            remotePeer.on('open', () => {
+                remoteStatus.textContent = '🔄 Connexion aux slides...';
+                conn = remotePeer.connect(hostPeerId, { reliable: true });
+
+                conn.on('open', () => {
+                    remoteStatus.textContent = '✅ Connecté !';
+                    remoteStatus.classList.add('ok');
+                    remoteConnecting.style.display = 'none';
+                    remoteControls.style.display = 'block';
+                    if (navigator.vibrate) navigator.vibrate(200);
+                });
+
+                conn.on('data', (data) => {
+                    if (data.type === 'slideUpdate') {
+                        remoteSlideInfo.textContent = data.current + ' / ' + data.total;
+                    }
+                });
+
+                conn.on('close', () => {
+                    remoteStatus.textContent = '❌ Déconnecté';
+                    remoteStatus.classList.remove('ok');
+                    remoteStatus.classList.add('err');
+                });
+
+                conn.on('error', () => {
+                    remoteStatus.textContent = '❌ Erreur de connexion';
+                    remoteStatus.classList.add('err');
+                });
+            });
+
+            remotePeer.on('error', (err) => {
+                remoteStatus.textContent = '❌ ' + err.message;
+                remoteStatus.classList.add('err');
+            });
+
+            window.sendCmd = function(action) {
+                if (conn && conn.open) {
+                    conn.send({ type: 'command', action: action });
+                    if (navigator.vibrate) navigator.vibrate(30);
+                }
+            };
+
+            // Prevent double-tap zoom
+            document.addEventListener('touchend', (e) => {
+                if (e.target.closest('.remote-btn')) e.preventDefault();
+            }, { passive: false });
+
+        } else {
+            // ========================================
+            // HOST MODE (presentation on computer)
+            // ========================================
+            let currentSlide = 0;
+            const slides = document.querySelectorAll('.slide');
+            const counter = document.getElementById('counter');
+            let remoteConn = null;
+
+            // --- PeerJS Host ---
+            const myPeerId = 'suez-' + Math.random().toString(36).substr(2, 9);
+            const peer = new Peer(myPeerId);
+
+            peer.on('open', (id) => {
+                console.log('PeerJS ready:', id);
+                // Build remote URL
+                const base = window.location.href.split('?')[0];
+                const remoteUrl = base + '?remote=true&id=' + id;
+                console.log('Remote URL:', remoteUrl);
+
+                // Generate QR code
+                const qrContainer = document.getElementById('qrCanvas');
+                qrContainer.innerHTML = '';
+                new QRCode(qrContainer, {
+                    text: remoteUrl,
+                    width: 260,
+                    height: 260,
+                    colorDark: '#004B93',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+                // Round the generated image/canvas
+                const qrImg = qrContainer.querySelector('img, canvas');
+                if (qrImg) qrImg.style.borderRadius = '15px';
+            });
+
+            peer.on('connection', (conn) => {
+                console.log('Remote phone connected!');
+                remoteConn = conn;
+
+                // Update UI
+                document.getElementById('qrDot').classList.add('connected');
+                document.getElementById('qrConnectionStatus').textContent = '✅ Téléphone connecté !';
+                document.getElementById('qrConnectionStatus').className = 'connected';
+
+                // Send current state
+                sendSlideState();
+
+                conn.on('data', (data) => {
+                    if (data.type === 'command') {
+                        if (data.action === 'next') nextSlide();
+                        if (data.action === 'prev') prevSlide();
+                    }
+                });
+
+                conn.on('close', () => {
+                    remoteConn = null;
+                    document.getElementById('qrDot').classList.remove('connected');
+                    document.getElementById('qrConnectionStatus').textContent = '⏳ En attente de connexion...';
+                    document.getElementById('qrConnectionStatus').className = 'waiting';
+                });
+            });
+
+            peer.on('error', (err) => console.error('Peer error:', err));
+
+            function sendSlideState() {
+                if (remoteConn && remoteConn.open) {
+                    remoteConn.send({
+                        type: 'slideUpdate',
+                        current: currentSlide + 1,
+                        total: slides.length
+                    });
+                }
+            }
+
+            // --- QR Modal ---
+            window.toggleQr = function() {
+                document.getElementById('qrOverlay').classList.toggle('visible');
+            };
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') document.getElementById('qrOverlay').classList.remove('visible');
+            });
+
+            // --- Slide Navigation ---
+            function updateSlide() {
+                slides.forEach((slide, index) => {
+                    slide.classList.remove('active');
+                    if (index === currentSlide) {
+                        slide.classList.add('active');
+                        const card = slide.querySelector('.card');
+                        if (card) card.scrollTop = 0;
+                    }
+                });
+                counter.innerText = (currentSlide + 1) + ' / ' + slides.length;
+                sendSlideState();
+            }
+
+            window.nextSlide = function() {
+                if (currentSlide < slides.length - 1) { currentSlide++; updateSlide(); }
+            };
+            window.prevSlide = function() {
+                if (currentSlide > 0) { currentSlide--; updateSlide(); }
+            };
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+                if (e.key === 'ArrowLeft') prevSlide();
+            });
+
+            updateSlide();
+        }
+    </script>
+</body>
+</html>
